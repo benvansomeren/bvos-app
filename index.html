@@ -1360,6 +1360,7 @@ details p { margin:14px 0 0; font-size:13px; color:var(--muted); }
       ['Out of quota', report.out_of_quota, function(x){return esc(x.builder || '') + (x.back ? ' · back ' + esc(whenLabel(x.back, report.updated)) : '');}],
       ['Open pull requests', report.open_prs, function(x){return prLink(x.link) + ' ' + numbered('#' + x.number, x.title) + ' · ' + esc(x.checks || 'No checks');}],
       ['Merged since last run', report.merged_since_last_run, function(x){return numbered(x.number, x.title) + (x.link ? ' · ' + prLink(x.link) : '');}],
+      ['Auto-merge changes', report.merge_changes, function(x){return '<span>' + esc(x.number) + ' · ' + esc(x.old) + ' → ' + esc(x.new) + ' · ' + esc(x.time) + ' · ' + esc(x.sha) + ' · ' + esc(x.author) + ' · ' + esc(x.subject) + '</span>'; }],
       ['Needs you', report.needs_ben, function(x){return numbered(x.number, x.title) + ' · ' + esc(x.what || x.why || 'Action needed');}]];
     groups.forEach(function(g){ var items = objects(g[1]); rows.push('<div class="robot-group"><div class="card-title">' + g[0] + '</div>' +
       (items.length ? '<ul class="list">' + items.map(function(x){return '<li class="item">' + g[2](x) + '</li>';}).join('') + '</ul>' : '<p class="secondary">Nothing to show</p>') + '</div>'); });
