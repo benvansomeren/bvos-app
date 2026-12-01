@@ -1252,6 +1252,7 @@ details p { margin:14px 0 0; font-size:13px; color:var(--muted); }
   }
   // ---- Agents: who's building what (the tab is Mac-hub only; the System card is the short copy) ----
   var LABELS = {'codex':'Codex', 'antigravity':'Antigravity', 'antigravity-key':'Antigravity', 'claude':'Claude Code'};
+  var robotReport = null;
   function objects(list) { return Array.isArray(list) ? list.filter(function (x) { return x && typeof x === 'object'; }) : []; }
   function builderName(text) {
     var raw = String(text == null ? '' : text).trim(), only = /\sonly$/.test(raw);
@@ -1320,6 +1321,7 @@ details p { margin:14px 0 0; font-size:13px; color:var(--muted); }
   function agentsHtmlFor(feed) {
     var ref = feed.updated, html = '<div class="agents-hero"><p class="agents-sentence">' + esc(sentence()) + '</p>' +
       (hubSilent ? '<p class="agents-silent">Hub not answering</p>' : '') + '</div>';
+    html += robotStatusHtml(robotReport);
     var needs = objects(feed.needs_ben);
     if (needs.length) html += card('Needs you', '<ul class="list">' + needs.map(function (n) {
       var link = prLink(n.pr);
@@ -1350,6 +1352,18 @@ details p { margin:14px 0 0; font-size:13px; color:var(--muted); }
       return '<li class="item build"><div class="item-name">' + numbered('#' + p.number, p.title) + '</div><span class="build-meta"><span class="pill" data-state="' + esc(checks) + '">' + esc(CHECKS[checks] || 'No checks') + '</span></span></li>';
     }).join('') + '</ul>' : empty('No open pull requests'));
     return html;
+  }
+  function robotStatusHtml(report) {
+    if (!report || typeof report !== 'object') return '<article class="card wide robot-status"><div class="card-title">Robot status</div><p class="secondary">The robot hasn’t reported yet.</p></article>';
+    var rows = [], groups = [['Building', report.building, function(x){return numbered(x.number, x.title) + ' · ' + esc(x.builder || '') + (x.step ? ' · ' + esc(x.step) : '');}],
+      ['Stuck', report.stuck, function(x){return numbered(x.number, x.title) + ' · ' + esc(x.why || x.stuck || 'Needs attention');}],
+      ['Out of quota', report.out_of_quota, function(x){return esc(x.builder || '') + (x.back ? ' · back ' + esc(whenLabel(x.back, report.updated)) : '');}],
+      ['Open pull requests', report.open_prs, function(x){return prLink(x.link) + ' ' + numbered('#' + x.number, x.title) + ' · ' + esc(x.checks || 'No checks');}],
+      ['Merged since last run', report.merged_since_last_run, function(x){return numbered(x.number, x.title) + (x.link ? ' · ' + prLink(x.link) : '');}],
+      ['Needs you', report.needs_ben, function(x){return numbered(x.number, x.title) + ' · ' + esc(x.what || x.why || 'Action needed');}]];
+    groups.forEach(function(g){ var items = objects(g[1]); rows.push('<div class="robot-group"><div class="card-title">' + g[0] + '</div>' +
+      (items.length ? '<ul class="list">' + items.map(function(x){return '<li class="item">' + g[2](x) + '</li>';}).join('') + '</ul>' : '<p class="secondary">Nothing to show</p>') + '</div>'); });
+    return '<article class="card wide robot-status"><div class="card-head"><div class="card-title">Robot status</div><span class="secondary">Updated ' + esc(whenLabel(report.updated, report.updated)) + (report.old ? ' · Old' : '') + (report.open_prs_stale ? ' · Pull requests may be out of date' : '') + '</span></div><div class="robot-groups">' + rows.join('') + '</div></article>';
   }
   function drawAgents() {
     var tab = document.getElementById('tab-agents'), panel = document.getElementById('agents');
@@ -1388,6 +1402,7 @@ details p { margin:14px 0 0; font-size:13px; color:var(--muted); }
   function setAgents(data) {
     agentsLive = data.agents_live === true;
     if (!agentsLive) { agentsFeed = null; return; }
+    robotReport = data.robot_status || null;
     var fresh = data.agents_feed && typeof data.agents_feed === 'object' ? data.agents_feed : null;
     if (fresh && (!agentsFeed || !(Date.parse(agentsFeed.updated) > Date.parse(fresh.updated)))) agentsFeed = fresh;
     if (!agentsTimer && typeof setInterval === 'function') agentsTimer = setInterval(pollAgents, 5000);
